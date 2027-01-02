@@ -1,0 +1,5 @@
+
+# Local runtime files
+__pycache__/
+*.py[cod]
+invoice_database.db
