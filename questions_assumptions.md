@@ -1,6 +1,7 @@
+# Questions and Assumptions
+## The Invoice That Almost Got Paid
 
-# AI Invoice Extractor
-## Questions for the City Council
+## Questions I Would Ask the City Council
 
 1. Which invoice formats and layouts are commonly received?
 2. Should the system support multiple currencies?
@@ -9,6 +10,19 @@
 5. What information is mandatory before an invoice can be reviewed?
 6. Should scanned handwritten invoices also be supported?
 7. What is the council's required data retention period?
+8. Should invoices with calculation mismatches be blocked from payment approval?
+9. Which accounting or payment system should receive the extracted invoice data?
+
+## Answers Received
+
+No direct answers from the City Council were available during development. I proceeded using clearly stated assumptions.
+
+## Questions I Would Still Ask
+
+- How should credit notes and revised invoices be handled?
+- Should duplicate detection include invoice amount and invoice date?
+- What level of confidence is required before extracted information can be accepted?
+- Who should be authorized to approve invoices?
 
 ## Project Assumptions
 
@@ -27,6 +41,6 @@
 1. Different invoice layouts may affect extraction accuracy.
 2. OCR can make mistakes when scanned documents are unclear.
 3. Handwritten invoices are not fully supported.
-4. The current extraction uses Python rules, regular expressions and OCR,
-   not a large language model.
-5. Human verification is required before payment approval.
+4. The current extraction uses Python rules, regular expressions, and OCR, not an LLM-based model.
+5. Duplicate detection currently depends on vendor name and invoice number.
+6. Human verification is required before payment approval.
