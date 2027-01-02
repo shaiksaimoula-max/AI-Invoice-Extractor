@@ -42,3 +42,20 @@ Final approval must always be completed by a human clerk.
 
 ## Known Testing Limitation
 Test 4 requires another end-to-end test using an intentionally incorrect sample invoice.
+
+
+## Live Deployment Test: INV-1025
+- Tested on the deployed Streamlit application.
+- Vendor Name: ABC OFFICE SUPPLIES
+- Invoice Number: INV-1025
+- Invoice Date: 01-Jan-2027
+- Due Date: 15-Jan-2027
+- Subtotal: Rs. 25,000
+- GST: Rs. 4,500
+- Invoice Total: Rs. 29,500
+- All three line-item calculations: CORRECT.
+- Subtotal Verification: PASSED.
+- Invoice Total Verification: PASSED.
+- Required Information Check: PASSED.
+- Human approval requirement displayed.
+- Result: PASSED
