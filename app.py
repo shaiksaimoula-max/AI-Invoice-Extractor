@@ -69,7 +69,7 @@ if uploaded_file is not None:
     vendor = None
 
     ignored_headings = (
-        "tax invoice", "invoice", "bill to", "ship to",
+        "sample tax invoice", "tax invoice", "invoice", "bill to", "ship to",
         "vendor:", "supplier:", "invoice no",
         "invoice number", "date:", "gstin:",
         "phone:", "email:", "address:"
@@ -173,7 +173,14 @@ if uploaded_file is not None:
         return None
 
     subtotal = extract_amount(r"Subtotal")
-    gst = extract_amount(r"GST(?:\s*\(.*?\))?")
+    cgst = extract_amount(r"CGST\s*\(.*?\)")
+    sgst = extract_amount(r"SGST\s*\(.*?\)")
+    igst = extract_amount(r"IGST\s*\(.*?\)")
+
+    gst = sum(value or 0 for value in [cgst, sgst, igst])
+
+    if cgst is None and sgst is None and igst is None:
+        gst = extract_amount(r"GST")
     total = extract_amount(r"Invoice\s*Total")
 
     st.subheader("Extracted Invoice Details")
@@ -211,32 +218,62 @@ if uploaded_file is not None:
     # Find the beginning of line items
     if "Line Total (INR)" in lines:
         start_index = lines.index("Line Total (INR)") + 1
+    elif "Line Total" in lines:
+        start_index = lines.index("Line Total") + 1
     else:
         start_index = 0
 
-    for i in range(start_index, len(lines) - 3):
 
-        description = lines[i]
+    # Support labeled invoice fields
+    for i, line in enumerate(lines):
 
-        # Ignore headings and summary fields
-        if description.lower().startswith(
-            ("subtotal", "gst", "invoice total", "due date",
-             "invoice date", "invoice no", "vendor", "bill to")
-        ):
-            continue
+        match = re.match(r"(?i)^\s*Description\s*:\s*(.+)$", line)
 
-        # Check whether next three lines contain numbers
-        if (
-            is_number(lines[i + 1])
-            and is_number(lines[i + 2])
-            and is_number(lines[i + 3])
-        ):
-            line_items.append({
-                "Product Name": description,
-                "Quantity": int(float(lines[i + 1].replace(",", ""))),
-                "Unit Price": float(lines[i + 2].replace(",", "")),
-                "Line Total": float(lines[i + 3].replace(",", ""))
-            })
+        if match:
+            description = match.group(1).strip()
+            values = {}
+
+            for candidate in lines[i+1:i+5]:
+                field = re.match(
+                    r"(?i)^\s*(Quantity|Unit Price|Line Total)\s*:\s*([\d,]+(?:\.\d+)?)",
+                    candidate
+                )
+
+                if field:
+                    values[field.group(1).lower()] = float(
+                        field.group(2).replace(",", "")
+                    )
+
+            if all(key in values for key in ["quantity", "unit price", "line total"]):
+                line_items.append({
+                    "Product Name": description,
+                    "Quantity": int(values["quantity"]),
+                    "Unit Price": values["unit price"],
+                    "Line Total": values["line total"]
+                })
+
+    # Fallback for table-style invoices
+    if not line_items:
+        for i in range(start_index, len(lines) - 3):
+            description = lines[i]
+
+            if description.lower().startswith(
+                ("subtotal", "gst", "invoice total", "due date",
+                 "invoice date", "invoice no", "vendor", "bill to")
+            ):
+                continue
+
+            if (
+                is_number(lines[i + 1])
+                and is_number(lines[i + 2])
+                and is_number(lines[i + 3])
+            ):
+                line_items.append({
+                    "Product Name": description,
+                    "Quantity": int(float(lines[i + 1].replace(",", ""))),
+                    "Unit Price": float(lines[i + 2].replace(",", "")),
+                    "Line Total": float(lines[i + 3].replace(",", ""))
+                })
 
     if not line_items:
         st.warning("Could not extract line items.")
