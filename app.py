@@ -56,6 +56,9 @@ if uploaded_file is not None:
 
     st.success("PDF uploaded successfully!")
 
+    with st.expander("Debug: Extracted PDF Text"):
+        st.text(invoice_text)
+
     if used_ocr:
         st.info("Scanned PDF detected. OCR extraction used.")
 
@@ -180,7 +183,19 @@ if uploaded_file is not None:
     gst = sum(value or 0 for value in [cgst, sgst, igst])
 
     if cgst is None and sgst is None and igst is None:
-        gst = extract_amount(r"GST")
+        gst = extract_amount(r"GST\s*(?:\([^)]*\))?")
+
+    # Fallback: detect GST amount when label and value
+    # appear on separate lines in extracted PDF text.
+    if gst is None:
+        gst_match = re.search(
+            r"(?im)^\s*GST\s*\n\s*(?:Rs\.?|₹|INR)?\s*"
+            r"([\d,]+(?:\.\d{1,2})?)",
+            invoice_text
+        )
+        if gst_match:
+            gst = float(gst_match.group(1).replace(",", ""))
+
     total = extract_amount(r"Invoice\s*Total")
 
     st.subheader("Extracted Invoice Details")
